@@ -169,5 +169,65 @@ service cloud.firestore {
     match /counters/{name} {
       allow read, write: if active();
     }
+
+    // ---------------- online slot bookings from the customer page saudithobe.men/shop (no login)
+    // Settings the customer page reads: pub/booking {open, fee, bank, holder, iban, stc} – written by the owner (AL THOB exe).
+    // A customer sends ONE batch: bookfiles/{id}_p1.._p3 (photos), bookfiles/{id}_s (payment slip), bookings/{id}, bookstat/{id}.
+    // Nobody without a login can read a booking or its files; bookstat/{id} (status + delivery date) can be read by its number only.
+    function bookingSettings() { return get(/databases/$(database)/documents/pub/booking).data; }
+    function newBooking(id) { return !exists(/databases/$(database)/documents/bookings/$(id)) && existsAfter(/databases/$(database)/documents/bookings/$(id)); }
+    function validBooking(id) {
+      let d = request.resource.data;
+      let s = bookingSettings();
+      return id.matches('^[A-HJ-NP-Z2-9]{12}$')
+        && s.open == true
+        && d.keys().hasAll(['name', 'phone', 'qty', 'pay', 'fee', 'st', 'at', 'photos', 'slip'])
+        && d.keys().hasOnly(['name', 'phone', 'qty', 'pay', 'fee', 'st', 'at', 'photos', 'slip', 'meas', 'note', 'lang'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 60
+        && d.phone is string && d.phone.matches('^[+]?[0-9]{9,15}$')
+        && d.qty is int && d.qty >= 1 && d.qty <= 20
+        && d.pay in ['bank', 'stc']
+        && d.fee == s.fee
+        && d.st == 'pending'
+        && d.at == request.time
+        && d.photos is int && d.photos >= 1 && d.photos <= 3
+        && d.slip in ['image/jpeg', 'application/pdf']
+        && (!('meas' in d) || (d.meas is map && d.meas.size() <= 10))
+        && (!('note' in d) || (d.note is string && d.note.size() <= 500))
+        && (!('lang' in d) || d.lang in ['ar', 'en'])
+        && existsAfter(/databases/$(database)/documents/bookfiles/$(id + '_s'))
+        && existsAfter(/databases/$(database)/documents/bookfiles/$(id + '_p1'));
+    }
+    function validBookFile(fid) {
+      let d = request.resource.data;
+      return fid.matches('^[A-HJ-NP-Z2-9]{12}_(s|p[1-3])$')
+        && d.keys().hasOnly(['b', 'kind', 'mime', 'data', 'at'])
+        && d.b == fid.split('_')[0]
+        && ((d.kind == 'slip' && fid.matches('.*_s$') && d.mime in ['image/jpeg', 'application/pdf'])
+            || (d.kind == 'photo' && fid.matches('.*_p[1-3]$') && d.mime == 'image/jpeg'))
+        && d.data is string && d.data.size() > 100 && d.data.size() <= 1000000
+        && d.at == request.time
+        && newBooking(d.b);
+    }
+    match /bookings/{id} {
+      allow create: if validBooking(id);
+      allow read, update: if isOwner() || isRole(['manager']);
+      allow delete: if isOwner();
+    }
+    match /bookfiles/{fid} {
+      allow create: if validBookFile(fid);
+      allow read: if isOwner() || isRole(['manager']);
+      allow delete: if isOwner();
+    }
+    match /bookstat/{id} {
+      allow get: if true;
+      allow list: if isOwner() || isRole(['manager']);
+      allow create: if isOwner() || isRole(['manager'])
+        || (id.matches('^[A-HJ-NP-Z2-9]{12}$')
+            && request.resource.data.keys().hasOnly(['st', 'at']) && request.resource.data.st == 'pending'
+            && request.resource.data.at == request.time && newBooking(id));
+      allow update: if isOwner() || isRole(['manager']);
+      allow delete: if isOwner();
+    }
   }
 }
