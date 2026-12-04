@@ -473,6 +473,31 @@ document.addEventListener('click',e=>{const a=e.target.closest('a.wa');if(!a)ret
   const m=L('السلام عليكم، أرغب في الاستفسار عن تفصيل ثوب.',"Hello, I'd like to ask about tailoring a thobe.");
   a.href='https://wa.me/'+WA+'?text='+encodeURIComponent(m);a.target='_blank';a.rel='noopener'});
 
+/* ---------- the white thobe on the tailor's form in the top picture */
+function thobe(p,col,cuf,poc){
+  const body='M82 40Q60 44 50 56L58 110L52 382Q100 389 148 382L142 110L150 56Q140 44 118 40Q100 50 82 40Z';
+  const sl='M50 56Q38 60 37 72L28 218L54 222L60 108Z',sr='M150 56Q162 60 163 72L172 218L146 222L140 108Z';
+  const F='fill:var(--fab);stroke:var(--ln)',L='stroke:var(--ln)';
+  let s=`<defs><clipPath id="${p}c"><path d="${body}"/></clipPath></defs>`;
+  s+=`<path d="M89 6Q100 1 111 6L114 42H86Z" fill="#b08f5c"/><path d="M104 3L111 6L114 42H106Z" fill="rgba(0,0,0,.2)"/>`;
+  s+=[sl,sr].map(x=>`<path d="${x}" style="${F}" stroke-width="1.2" stroke-linejoin="round"/>`).join('');
+  s+=`<path d="${sr}" style="fill:var(--sh)"/>`;
+  s+=`<path d="${body}" style="${F}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  s+=`<g clip-path="url(#${p}c)"><rect x="122" y="30" width="40" height="370" style="fill:var(--sh)"/><path d="M53 380L59 110L51 57" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none"/></g>`;
+  s+=`<path d="M53 372Q100 379 147 372" style="${L}" fill="none"/>`;
+  s+=`<path d="M100 47V152" style="${L}" stroke-width="1.2"/>`+[64,84,104,124,144].map(y=>`<circle cx="100" cy="${y}" r="2" style="fill:var(--ln)"/>`).join('');
+  if(col==='saudi')s+=`<path d="M82 40Q100 50 118 40L119 29Q100 38 81 29Z" style="${F}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  if(col==='folded')s+=`<path d="M82 40Q100 48 118 40L118 34Q100 41 82 34Z" style="${F}" stroke-width="1.2"/><path d="M82 40L100 52L90 63L75 46Z" style="${F}" stroke-width="1.2" stroke-linejoin="round"/><path d="M118 40L100 52L110 63L125 46Z" style="${F}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  if(col==='round')s+=`<path d="M82 40Q100 50 118 40" style="${L}" stroke-width="2.6" fill="none"/>`;
+  const h=cuf==='kabak'?16:9,ox=28+(218-(218-h))*9/146,ix=54+h*6/114;
+  [[1,0],[-1,200]].forEach(([m,o])=>{const X=x=>o+m*x;
+    s+=`<path d="M${X(ox)} ${218-h}L${X(ix)} ${222-h}L${X(54)} 222L${X(28)} 218Z" style="${F}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    s+=cuf==='kabak'?`<circle cx="${X(41.5)}" cy="212" r="2.8" fill="#c9a24a"/>`:`<circle cx="${X(41.3)}" cy="216" r="1.9" style="fill:var(--ln)"/>`});
+  if(poc==='chest')s+=`<path d="M116 116H134V136Q125 139 116 136Z" style="${L}" fill="none" stroke-width="1.2"/><path d="M116 121H134" style="${L}" stroke-width="1.2"/>`;
+  return s;
+}
+const heroG=document.getElementById('heroThobe');if(heroG)heroG.innerHTML=thobe('h','saudi','kabak','chest');
+
 /* ---------- open now */
 const openEl=$('open');
 function openNow(){try{
