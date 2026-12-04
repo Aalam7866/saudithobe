@@ -243,6 +243,14 @@ textarea.in{min-height:90px;resize:vertical}
 .ok input{width:20px;height:20px;margin-top:2px;accent-color:var(--navy);flex:none}
 #bsend{width:100%}
 #bsend[disabled]{opacity:.65;cursor:progress}
+.terms{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px;background:light-dark(#fff8ec,#2a2114);border:1px solid light-dark(#f1d39a,#5f4a22);border-inline-start:5px solid #c9822b;border-radius:12px;padding:14px 18px 14px 14px;margin-bottom:22px}
+.terms svg{width:28px;height:28px;color:#c9822b;grid-row:span 2;margin-top:2px}
+.form .terms h3{font-size:19px;margin:0;line-height:1.3}
+.terms ul{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:5px;font-size:15px;line-height:1.5}
+.terms li::marker{color:#c9822b}
+.terms b{font-weight:700}
+.due{margin:14px auto 0!important;max-width:30em;padding:12px 14px;border-radius:10px;background:light-dark(#fff8ec,#2a2114);border:1px solid light-dark(#f1d39a,#5f4a22);color:var(--ink)!important;font-weight:600}
+.due:empty{display:none}
 .closed{background:light-dark(#fff4e5,#2b2213);border:1px solid light-dark(#f0c27b,#6b5528);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:15px}
 .closed:empty{display:none}
 .done{text-align:center;padding:clamp(10px,3vw,30px) 4px}
@@ -280,6 +288,15 @@ textarea.in{min-height:90px;resize:vertical}
       </aside>
 
       <div class="form" id="formBox">
+        <div class="terms" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>
+          <h3><span class="t-ar">تنبيه مهم قبل الحجز</span><span class="t-en">Important before you book</span></h3>
+          <ul>
+            <li><span class="t-ar">يجب الحضور إلى المحل لأخذ المقاسات <b>خلال يومين</b> من تاريخ الحجز.</span><span class="t-en">Please visit the shop for your measurements <b>within 2 days</b> of booking.</span></li>
+            <li><span class="t-ar">إذا لم تحضر خلال هذه المدة، <b>يُلغى الحجز</b>.</span><span class="t-en">If you do not come within this time, <b>your slot will be cancelled</b>.</span></li>
+            <li><span class="t-ar">رسوم الحجز <b class="feeT">100</b> ريال <b>غير قابلة للاسترداد</b>.</span><span class="t-en">The <b class="feeT">100</b> SAR booking fee is <b>non-refundable</b>.</span></li>
+          </ul>
+        </div>
         <div class="closed" id="closed" role="status"></div>
         <form id="bf" novalidate>
           <fieldset class="grp" id="fsAll">
@@ -316,7 +333,7 @@ textarea.in{min-height:90px;resize:vertical}
             <div class="err" id="e-slip" style="margin-top:8px"></div>
           </fieldset>
 
-          <label class="ok" id="w-ok"><input type="checkbox" id="b-ok"><span><span class="t-ar">أؤكد أنني دفعت رسوم الحجز <b class="feeT">100</b> ريال، وأن البيانات صحيحة.</span><span class="t-en">I confirm I paid the <b class="feeT">100</b> SAR booking fee and my details are correct.</span></span></label>
+          <label class="ok" id="w-ok"><input type="checkbox" id="b-ok"><span><span class="t-ar">أؤكد أنني دفعت رسوم الحجز <b class="feeT">100</b> ريال، وأنني سأحضر لأخذ المقاسات خلال يومين، وأن الرسوم غير قابلة للاسترداد.</span><span class="t-en">I confirm I paid the <b class="feeT">100</b> SAR booking fee, I will come for my measurements within 2 days, and I understand the fee is non-refundable.</span></span></label>
           <div class="err" id="e-ok"></div>
           <div class="err" id="e-send" role="alert"></div>
           <button class="btn gold" id="bsend" type="submit"><span class="t-ar">أرسل طلب الحجز</span><span class="t-en">Send booking request</span></button>
@@ -326,6 +343,7 @@ textarea.in{min-height:90px;resize:vertical}
           <p><span class="t-ar">رقم الحجز:</span><span class="t-en">Your booking number:</span></p>
           <div class="bno" id="bno"></div>
           <p><span class="t-ar">احفظ هذا الرقم. سنراجع الدفع ونرسل لك موعد التسليم على واتساب.</span><span class="t-en">Keep this number. We will check the payment and send your delivery date on WhatsApp.</span></p>
+          <p class="due" id="due"></p>
           <div class="cta">
             <button type="button" class="btn gold" id="dCopy"><span class="t-ar">نسخ الرقم</span><span class="t-en">Copy number</span></button>
             <a class="btn ghost ghost2" href="#track" id="dTrack"><span class="t-ar">تابع حجزك</span><span class="t-en">Track your booking</span></a>
@@ -624,6 +642,10 @@ $('bf').addEventListener('submit',async e=>{
     };
     try{await send(true)}catch(err){if(!(fit&&err.message==='perm'))throw err;await send(false)}
     remember(id);
+    /* the last day to come for measurements: 2 days from today (Riyadh) */
+    try{const t=todayR()+2*864e5,o={weekday:'long',timeZone:'UTC'};
+      $('due').innerHTML=both({ar:'يرجى زيارة المحل لأخذ المقاسات قبل نهاية يوم '+new Date(t).toLocaleDateString('ar-SA-u-ca-gregory',o)+' '+dm(t)+'، وإلا يُلغى الحجز.',
+        en:'Please visit the shop for your measurements by '+new Date(t).toLocaleDateString('en-GB',o)+' '+dm(t)+', or your slot will be cancelled.'})}catch(e){$('due').textContent=''}
     $('bf').hidden=true;$('done').hidden=false;$('bno').textContent=fmt(id);$('done').dataset.id=id;
     $('formBox').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(ex){
