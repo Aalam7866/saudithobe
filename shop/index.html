@@ -76,6 +76,13 @@ a{color:inherit}
 .hero h1{font-size:clamp(38px,5.2vw,60px);line-height:1.08;color:#fff}
 .hero p{font-size:clamp(17px,1.6vw,19px);color:#c9d1e2;max-width:34em;margin:20px 0 30px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
+.terms{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px;background:light-dark(#fff8ec,#2a2114);color:var(--ink);border:1px solid light-dark(#f1d39a,#5f4a22);border-inline-start:5px solid #c9822b;border-radius:12px;padding:14px 18px 14px 14px;margin-bottom:22px}
+.terms svg{width:28px;height:28px;color:#c9822b;grid-row:span 2;margin-top:2px}
+.terms h3{font-size:19px;margin:0;line-height:1.3;color:var(--ink)}
+.terms ul{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:5px;font-size:15px;line-height:1.5}
+.terms li::marker{color:#c9822b}
+.terms b{font-weight:700}
+.hero .terms{max-width:520px;margin-bottom:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .dlv{background:#fff;color:#111827;border-radius:14px;border-inline-start:6px solid var(--gold);padding:14px 18px 16px;max-width:520px;margin-bottom:clamp(20px,3vw,34px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .fit{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #e5e7eb}
 .dlv:has(#dlvMain[hidden]) .fit{padding-bottom:0;margin-bottom:0;border-bottom:0}
@@ -101,6 +108,15 @@ a{color:inherit}
 <section class="hero band" id="home">
   <div class="wrap">
     <div>
+      <div class="terms" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>
+        <h3><span class="t-ar">تنبيه مهم قبل الحجز</span><span class="t-en">Important before you book</span></h3>
+        <ul>
+          <li><span class="t-ar">يجب الحضور إلى المحل لأخذ المقاسات <b>خلال يومين</b> من تاريخ الحجز.</span><span class="t-en">Please visit the shop for your measurements <b>within 2 days</b> of booking.</span></li>
+          <li><span class="t-ar">إذا لم تحضر خلال هذه المدة، <b>يُلغى الحجز</b>.</span><span class="t-en">If you do not come within this time, <b>your slot will be cancelled</b>.</span></li>
+          <li><span class="t-ar">رسوم الحجز <b class="feeT">100</b> ريال <b>غير قابلة للاسترداد</b>.</span><span class="t-en">The <b class="feeT">100</b> SAR booking fee is <b>non-refundable</b>.</span></li>
+        </ul>
+      </div>
       <div class="dlv" id="dlv" aria-live="polite">
         <div class="fit">
           <div class="dlv-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3 12 6l4-3 5 3-2 4-2-1v12H7V9l-2 1-2-4z"/></svg><span class="t-ar">ثوب البروفة (القياس)</span><span class="t-en">Fitting thobe</span></div>
@@ -243,12 +259,6 @@ textarea.in{min-height:90px;resize:vertical}
 .ok input{width:20px;height:20px;margin-top:2px;accent-color:var(--navy);flex:none}
 #bsend{width:100%}
 #bsend[disabled]{opacity:.65;cursor:progress}
-.terms{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px;background:light-dark(#fff8ec,#2a2114);border:1px solid light-dark(#f1d39a,#5f4a22);border-inline-start:5px solid #c9822b;border-radius:12px;padding:14px 18px 14px 14px;margin-bottom:22px}
-.terms svg{width:28px;height:28px;color:#c9822b;grid-row:span 2;margin-top:2px}
-.form .terms h3{font-size:19px;margin:0;line-height:1.3}
-.terms ul{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:5px;font-size:15px;line-height:1.5}
-.terms li::marker{color:#c9822b}
-.terms b{font-weight:700}
 .due{margin:14px auto 0!important;max-width:30em;padding:12px 14px;border-radius:10px;background:light-dark(#fff8ec,#2a2114);border:1px solid light-dark(#f1d39a,#5f4a22);color:var(--ink)!important;font-weight:600}
 .due:empty{display:none}
 .closed{background:light-dark(#fff4e5,#2b2213);border:1px solid light-dark(#f0c27b,#6b5528);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:15px}
