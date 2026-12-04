@@ -77,7 +77,12 @@ a{color:inherit}
 .hero p{font-size:clamp(17px,1.6vw,19px);color:#c9d1e2;max-width:34em;margin:20px 0 30px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 .dlv{background:#fff;color:#111827;border-radius:14px;border-inline-start:6px solid var(--gold);padding:14px 18px 16px;max-width:520px;margin-bottom:clamp(20px,3vw,34px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.dlv[hidden]{display:none}
+.fit{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #e5e7eb}
+.dlv:has(#dlvMain[hidden]) .fit{padding-bottom:0;margin-bottom:0;border-bottom:0}
+.fit-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-top:6px}
+.fit-d b{font-weight:700;font-size:clamp(20px,2.2vw,24px);color:#111827}
+.fit-d>span{font-weight:600;font-size:15px;color:#8a6d1e;background:#f6eed6;border-radius:6px;padding:3px 10px}
+.fit-d>span:empty{display:none}
 .dlv-t{display:flex;align-items:center;gap:8px;color:#6b7280;font-weight:600;font-size:14px}
 .dlv-t svg{width:22px;height:22px;color:#8a6d1e;flex:none}
 .dlv-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:6px 0 10px}
@@ -96,11 +101,17 @@ a{color:inherit}
 <section class="hero band" id="home">
   <div class="wrap">
     <div>
-      <div class="dlv" id="dlv" hidden aria-live="polite">
+      <div class="dlv" id="dlv" aria-live="polite">
+        <div class="fit">
+          <div class="dlv-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3 12 6l4-3 5 3-2 4-2-1v12H7V9l-2 1-2-4z"/></svg><span class="t-ar">ثوب البروفة (القياس)</span><span class="t-en">Fitting thobe</span></div>
+          <div class="fit-d"><b id="fitIn"><span class="t-ar">خلال 3 إلى 4 أيام</span><span class="t-en">In 3 to 4 days</span></b><span id="fitDates"></span></div>
+        </div>
+        <div id="dlvMain" hidden>
         <div class="dlv-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="t-ar">موعد التسليم لطلب جديد</span><span class="t-en">Delivery for a new order</span></div>
         <div class="dlv-d"><b id="dlvDate"></b><span id="dlvDay"></span><em id="dlvIn"></em></div>
         <div class="dlv-c" id="dlvChips"></div>
         <small><span class="t-ar">حسب ضغط العمل الحالي في المشغل، ويتأكد الموعد عند الحجز.</span><span class="t-en">From the workshop's current workload; the date is confirmed when you book.</span></small>
+        </div>
       </div>
       <h1><span class="t-ar">ثوبك، مفصّل على مقاسك</span><span class="t-en">Your thobe, tailored to fit you</span></h1>
       <p><span class="t-ar">تفصيل ثياب رجالية في حي العليا بالرياض. اختر القماش والتصميم، ونحن نفصّل ثوبك على مقاسك.</span><span class="t-en">Men's thobe tailoring in Al Olaya, Riyadh. Choose the fabric and the style, and we cut and sew it to your measurements.</span></p>
@@ -643,11 +654,18 @@ const ymd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?Date.UTC(
 const todayR=()=>ymd(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
 const dayName=(t,long)=>new Date(t).toLocaleDateString(L('ar-SA-u-ca-gregory','en-GB'),{weekday:long?'long':'short',timeZone:'UTC'});
 const dm=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')};
+/* the fitting thobe: always 3 to 4 days from today (Riyadh), so its dates move by themselves every day */
+const FIT=[3,4];
+function showFit(){
+  const t=todayR();if(isNaN(t))return;
+  const a=t+FIT[0]*864e5,b=t+FIT[1]*864e5;
+  $('fitDates').textContent=dayName(a,lang==='ar')+' '+dm(a)+' – '+dayName(b,lang==='ar')+' '+dm(b);
+}
 async function loadDelivery(){
   try{
-    const r=await fetch(FS+'/pub/delivery?key='+KEY);if(!r.ok)return;
-    const d=flds(await r.json()),next=ymd(d.next),upd=Date.parse(d.upd||'');
-    if(isNaN(next)||isNaN(upd)||Date.now()-upd>36*3600e3||next<todayR())return;
+    const r=await fetch(FS+'/pub/delivery?key='+KEY,{cache:'no-store'});
+    const d=r.ok?flds(await r.json()):{},next=ymd(d.next),upd=Date.parse(d.upd||'');
+    if(isNaN(next)||isNaN(upd)||Date.now()-upd>36*3600e3||next<todayR()){dl=null;$('dlvMain').hidden=true;return}
     const chips=String(d.chips||'').split(';').map(c=>/^(\d{1,2})-(\d{1,2})=(\d{4}-\d{2}-\d{2})$/.exec(c)).filter(Boolean).map(m=>({a:+m[1],b:+m[2],t:ymd(m[3])})).filter(c=>!isNaN(c.t)&&c.t>=todayR()).slice(0,4);
     dl={next,chips};showDelivery();
   }catch(e){}
@@ -661,15 +679,17 @@ function showDelivery(){
   const box=$('dlvChips');box.innerHTML='';
   dl.chips.forEach(c=>{const s=document.createElement('span');const k=c.a===c.b?String(c.a):c.a+'–'+c.b;
     s.textContent=lang==='ar'?k+' '+(c.b===1?'ثوب':'ثياب')+' ← '+dayName(c.t,true)+' '+dm(c.t):k+' thobe'+(c.b===1?'':'s')+' → '+dayName(c.t,false)+' '+dm(c.t);box.append(s)});
-  $('dlv').hidden=false;
+  $('dlvMain').hidden=false;
 }
 
 /* ---------- language */
-function setLang(l){lang=l;H.lang=l;H.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('ats-lang',l)}catch(e){}show();showDelivery()}
+function setLang(l){lang=l;H.lang=l;H.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('ats-lang',l)}catch(e){}show();showFit();showDelivery()}
 $('lang').addEventListener('click',()=>setLang(lang==='ar'?'en':'ar'));
 setLang(lang);
 loadCfg();
 loadDelivery();
+/* the dates keep changing by themselves: fitting dates each day, the program's delivery date every 3 minutes */
+setInterval(()=>{showFit();loadDelivery()},3*60e3);
 }
 </script>
 </body>
