@@ -182,7 +182,7 @@ service cloud.firestore {
       return id.matches('^[A-HJ-NP-Z2-9]{12}$')
         && s.open == true
         && d.keys().hasAll(['name', 'phone', 'qty', 'pay', 'fee', 'st', 'at', 'photos', 'slip'])
-        && d.keys().hasOnly(['name', 'phone', 'qty', 'pay', 'fee', 'st', 'at', 'photos', 'slip', 'meas', 'note', 'lang'])
+        && d.keys().hasOnly(['name', 'phone', 'qty', 'pay', 'fee', 'st', 'at', 'photos', 'slip', 'meas', 'note', 'lang', 'fit'])
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 60
         && d.phone is string && d.phone.matches('^[+]?[0-9]{9,15}$')
         && d.qty is int && d.qty >= 1 && d.qty <= 20
@@ -195,6 +195,7 @@ service cloud.firestore {
         && (!('meas' in d) || (d.meas is map && d.meas.size() <= 10))
         && (!('note' in d) || (d.note is string && d.note.size() <= 500))
         && (!('lang' in d) || d.lang in ['ar', 'en'])
+        && (!('fit' in d) || d.fit is bool)
         && existsAfter(/databases/$(database)/documents/bookfiles/$(id + '_s'))
         && existsAfter(/databases/$(database)/documents/bookfiles/$(id + '_p1'));
     }

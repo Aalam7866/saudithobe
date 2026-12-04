@@ -210,6 +210,14 @@ a{color:inherit}
 .grp+.grp{margin-top:6px;padding-top:22px;border-top:1px solid var(--line)}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .f{display:grid;gap:6px;font-weight:500;font-size:15px;margin-bottom:14px}
+.qrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:14px}
+.qrow .f{flex:0 1 200px;margin-bottom:0}
+.fitc{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.fitc input{width:20px;height:20px;margin:0;accent-color:var(--navy);flex:none}
+.fitc b{display:block;font-weight:600;font-size:15px}
+.fitc small{display:block;color:var(--mut);font-size:13px}
+.fitc:has(input:checked){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--bg))}
+.fitc:focus-within{outline:3px solid var(--gold);outline-offset:2px}
 .f small{font-weight:400;color:var(--mut);font-size:13px}
 .in{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.35 "IBM Plex Sans","IBM Plex Sans Arabic",sans-serif}
 textarea.in{min-height:90px;resize:vertical}
@@ -281,7 +289,10 @@ textarea.in{min-height:90px;resize:vertical}
               <label class="f" id="w-phone"><span><span class="t-ar">رقم الجوال</span><span class="t-en">Mobile number</span> *</span><input class="in" id="b-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05X XXX XXXX" maxlength="20" required></label>
             </div>
             <div class="err" id="e-name"></div>
-            <label class="f" id="w-qty" style="max-width:220px"><span><span class="t-ar">عدد الثياب</span><span class="t-en">Number of thobes</span> *</span><input class="in" id="b-qty" name="qty" type="number" inputmode="numeric" min="1" max="20" value="1" required></label>
+            <div class="qrow">
+              <label class="f" id="w-qty"><span><span class="t-ar">عدد الثياب</span><span class="t-en">Number of thobes</span> *</span><input class="in" id="b-qty" name="qty" type="number" inputmode="numeric" min="1" max="20" value="1" required></label>
+              <label class="fitc"><input type="checkbox" id="b-fit"><span><b><span class="t-ar">ثوب بروفة (قياس) أولاً</span><span class="t-en">Fitting thobe first</span></b><small><span class="t-ar">جاهز خلال 3 إلى 4 أيام</span><span class="t-en">Ready in 3 to 4 days</span></small></span></label>
+            </div>
             <div class="err" id="e-qty"></div>
             <label class="f"><span><span class="t-ar">ملاحظة أو طلب خاص</span><span class="t-en">Note or special request</span></span><textarea class="in" id="b-note" maxlength="500"></textarea></label>
           </fieldset>
@@ -557,6 +568,7 @@ async function shrink(file,max,q){
 
 /* ---------- booking numbers */
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const FITNOTE='[ثوب بروفة / Fitting thobe]';
 const newId=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,x=>ABC[x&31]).join('')};
 const fmt=id=>id.replace(/^(.{4})(.{4})(.{4})$/,'$1-$2-$3');
 const clean=s=>digits(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -598,11 +610,19 @@ $('bf').addEventListener('submit',async e=>{
     const at=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}];
     const W=(col,docId,fields)=>({update:{name:DOC+'/'+col+'/'+docId,fields},currentDocument:{exists:false},updateTransforms:at});
     const b={name:sv(name),phone:sv(ph),qty:iv(qty),pay:sv(pay),fee:iv(cfg.fee),st:sv('pending'),photos:iv(photos.length),slip:sv(pdf?'application/pdf':'image/jpeg'),lang:sv(lang)};
-    const note=$('b-note').value.trim().slice(0,500);if(note)b.note=sv(note);
-    const writes=files.map(f=>W('bookfiles',f.fid,{b:sv(id),kind:sv(f.kind),mime:sv(f.mime),data:sv(f.data)}));
-    writes.push(W('bookings',id,b),W('bookstat',id,{st:sv('pending')}));
-    const r=await fetch(FS+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
-    if(!r.ok){let m='';try{m=(await r.json()).error.message||''}catch(x){}throw new Error(r.status===403||/PERMISSION/i.test(m)?'perm':m||'HTTP '+r.status)}
+    const note=$('b-note').value.trim(),fit=$('b-fit').checked;
+    /* fit: its own field; if the database rules do not know it yet, the same batch again with the choice at the start of the note */
+    const send=async withFit=>{
+      const bb={...b};
+      if(fit&&withFit)bb.fit={booleanValue:true};
+      const nt=fit&&!withFit?(FITNOTE+' '+note).trim():note;
+      if(nt)bb.note=sv(nt.slice(0,500));
+      const writes=files.map(f=>W('bookfiles',f.fid,{b:sv(id),kind:sv(f.kind),mime:sv(f.mime),data:sv(f.data)}));
+      writes.push(W('bookings',id,bb),W('bookstat',id,{st:sv('pending')}));
+      const r=await fetch(FS+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes})});
+      if(!r.ok){let m='';try{m=(await r.json()).error.message||''}catch(x){}throw new Error(r.status===403||/PERMISSION/i.test(m)?'perm':m||'HTTP '+r.status)}
+    };
+    try{await send(true)}catch(err){if(!(fit&&err.message==='perm'))throw err;await send(false)}
     remember(id);
     $('bf').hidden=true;$('done').hidden=false;$('bno').textContent=fmt(id);$('done').dataset.id=id;
     $('formBox').scrollIntoView({behavior:'smooth',block:'start'});
